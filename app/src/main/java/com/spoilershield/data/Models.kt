@@ -77,13 +77,14 @@ data class Settings(
     val animation: Int = 2,
     val seeded: Boolean = false,
     val onboarded: Boolean = false,
-    val detectedTotal: Int = 0
+    val detectedTotal: Int = 0,
+    val scanImages: Boolean = false
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("on", protectionOn).put("lvl", defaultLevel.name).put("ww", wholeWord)
         .put("notif", notifMode.name).put("pause", pausedUntil).put("sch", scheduleOn)
         .put("s0", scheduleStartMin).put("s1", scheduleEndMin).put("hist", historyOn)
-        .put("anim", animation).put("seeded", seeded).put("onb", onboarded).put("det", detectedTotal)
+        .put("anim", animation).put("seeded", seeded).put("onb", onboarded).put("det", detectedTotal).put("img", scanImages)
 
     companion object {
         fun fromJson(o: JSONObject): Settings {
@@ -101,7 +102,8 @@ data class Settings(
                 animation = o.optInt("anim", 2),
                 seeded = o.optBoolean("seeded", false),
                 onboarded = o.optBoolean("onb", false),
-                detectedTotal = o.optInt("det", 0)
+                detectedTotal = o.optInt("det", 0),
+                scanImages = o.optBoolean("img", false)
             )
         }
     }

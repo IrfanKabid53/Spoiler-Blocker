@@ -34,6 +34,7 @@ fun SettingsScreen(vm: MainViewModel, open: (Route) -> Unit) {
             Label("Matching behaviour")
             ChoiceRow(listOf(true, false), s.wholeWord, { if (it) "Whole words" else "Partial" }, { w -> vm.setSettings { it.copy(wholeWord = w) } })
             Text(if (s.wholeWord) "\"RDJ\" matches only the word RDJ." else "\"doom\" also matches Doomsday, but may over-match.", style = Sh.Small)
+            ToggleRow("Scan images & videos (OCR)", "Reads text inside pictures and video frames on this device to catch spoilers that have no caption. Needs Android 11+. Uses more battery.", s.scanImages) { v -> vm.setSettings { it.copy(scanImages = v) } }
             Label("Pause protection")
             val paused = System.currentTimeMillis() < s.pausedUntil
             ChoiceRow(listOf("15 min", "1 hour", "3 hours", "Resume"), if (paused) "" else "Resume", { it }, { c ->

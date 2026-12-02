@@ -35,6 +35,8 @@ class OverlayManager(private val ctx: Context) {
     private val hideWarning = Runnable { removeWarning() }
 
     val hasOverlays get() = holders.isNotEmpty()
+    val warningShown get() = warning != null
+    fun rects(): List<Rect> = holders.values.map { it.rect }
 
     fun sync(reqs: List<OverlayRequest>) {
         val keep = HashSet<String>()
