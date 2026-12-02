@@ -45,6 +45,9 @@ class ShieldAccessibilityService : AccessibilityService() {
     private var strictSeen = false
     private val labels = HashMap<String, String>()
     private val recorded = HashMap<String, Long>()
+    private var autoScroll = true
+    private var lastAuto = 0L
+    private var autoCount = 0
     private var ocr: OcrScanner? = null
     private var scanImages = false
     private var textActive: List<OverlayRequest> = emptyList()
@@ -58,7 +61,7 @@ class ShieldAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         repo = (application as ShieldApplication).repo
-        overlays = OverlayManager(this)
+        overlays = OverlayManager(this, { scrollPast() }, { onShieldAdded() })
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         scope = s
         s.launch { repo.state.collect { rebuild(it) } }
@@ -92,6 +95,7 @@ class ShieldAccessibilityService : AccessibilityService() {
         running = ProtectionPolicy.isRunning(st.settings, now)
         val live = if (running) ProtectionPolicy.liveProfiles(st, now) else emptyList()
         packages = ProtectionPolicy.packages(live)
+        autoScroll = st.settings.autoScroll
         scanImages = running && st.settings.scanImages
         if (scanImages && ocr == null) ocr = OcrScanner(this)
         if (!scanImages) { ocrActive = emptyList(); handler.removeCallbacks(ocrRunnable); ocrPending = false }
@@ -275,6 +279,47 @@ class ShieldAccessibilityService : AccessibilityService() {
         if (now - lastWarn < 8000) return false
         lastWarn = now
         return true
+    }
+
+    private fun onShieldAdded() {
+        if (!autoScroll || !running) return
+        val now = System.currentTimeMillis()
+        if (now - lastAuto > 10_000) autoCount = 0
+        if (autoCount >= 5 || now - lastAuto < 1200) return
+        autoCount++; lastAuto = now
+        handler.postDelayed({ if (running && overlays.hasOverlays) scrollPast() }, 450)
+    }
+
+    /** Scrolls the biggest scrollable area forward; falls back to a swipe gesture (reels, pagers). */
+    fun scrollPast() {
+        val root = rootInActiveWindow
+        var best: AccessibilityNodeInfo? = null
+        var bestArea = 0L
+        if (root != null) {
+            val st = java.util.ArrayDeque<AccessibilityNodeInfo>()
+            st.push(root)
+            val r = Rect()
+            var visited = 0
+            while (st.isNotEmpty() && visited < MAX_NODES) {
+                val n = st.pop(); visited++
+                if (!n.isVisibleToUser) continue
+                if (n.isScrollable) {
+                    n.getBoundsInScreen(r)
+                    val a = r.width().toLong() * r.height()
+                    if (a > bestArea) { bestArea = a; best = n }
+                }
+                for (i in 0 until n.childCount) n.getChild(i)?.let { st.push(it) }
+            }
+        }
+        if (best?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) == true) return
+        val dm = resources.displayMetrics
+        val path = android.graphics.Path().apply {
+            moveTo(dm.widthPixels / 2f, dm.heightPixels * 0.72f)
+            lineTo(dm.widthPixels / 2f, dm.heightPixels * 0.28f)
+        }
+        val g = android.accessibilityservice.GestureDescription.Builder()
+            .addStroke(android.accessibilityservice.GestureDescription.StrokeDescription(path, 0, 260)).build()
+        runCatching { dispatchGesture(g, null, null) }
     }
 
     private fun clearOverlays(resetRevealed: Boolean) {

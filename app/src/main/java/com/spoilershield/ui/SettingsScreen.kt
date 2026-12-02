@@ -35,6 +35,7 @@ fun SettingsScreen(vm: MainViewModel, open: (Route) -> Unit) {
             ChoiceRow(listOf(true, false), s.wholeWord, { if (it) "Whole words" else "Partial" }, { w -> vm.setSettings { it.copy(wholeWord = w) } })
             Text(if (s.wholeWord) "\"RDJ\" matches only the word RDJ." else "\"doom\" also matches Doomsday, but may over-match.", style = Sh.Small)
             ToggleRow("Scan images & videos (OCR)", "Reads text inside pictures and video frames on this device to catch spoilers that have no caption. Needs Android 11+. Uses more battery.", s.scanImages) { v -> vm.setSettings { it.copy(scanImages = v) } }
+            ToggleRow("Auto-scroll past spoilers", "When a shield appears, the app scrolls down on its own to move past the spoiler. You can always use the Scroll down button on the shield instead.", s.autoScroll) { v -> vm.setSettings { it.copy(autoScroll = v) } }
             Label("Pause protection")
             val paused = System.currentTimeMillis() < s.pausedUntil
             ChoiceRow(listOf("15 min", "1 hour", "3 hours", "Resume"), if (paused) "" else "Resume", { it }, { c ->

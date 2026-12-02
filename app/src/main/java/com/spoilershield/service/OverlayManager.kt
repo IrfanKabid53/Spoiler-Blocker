@@ -24,7 +24,7 @@ data class OverlayRequest(
  * accessibility services and needs NO "display over other apps" permission. Each shield only covers
  * its own rectangle; the rest of the screen stays fully interactive.
  */
-class OverlayManager(private val ctx: Context) {
+class OverlayManager(private val ctx: Context, private val onScroll: () -> Unit, private val onAdded: () -> Unit) {
     private class Holder(val view: SpoilerOverlayView, val lp: WindowManager.LayoutParams, var rect: Rect)
 
     private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -95,10 +95,10 @@ class OverlayManager(private val ctx: Context) {
     }
 
     private fun add(r: OverlayRequest) {
-        val view = SpoilerOverlayView(ctx) {
+        val view = SpoilerOverlayView(ctx, {
             revealed += r.key
             holders.remove(r.key)?.let { safeRemove(it.view) }
-        }
+        }, onScroll)
         view.bind(r)
         val lp = WindowManager.LayoutParams(
             r.rect.width(), r.rect.height(),
@@ -117,6 +117,7 @@ class OverlayManager(private val ctx: Context) {
         runCatching {
             wm.addView(view, lp)
             holders[r.key] = Holder(view, lp, Rect(r.rect))
+            onAdded()
         }
     }
 

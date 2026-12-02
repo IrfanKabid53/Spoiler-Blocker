@@ -11,7 +11,7 @@ import android.widget.TextView
 import com.spoilershield.data.MaskMode
 
 /** The shield card drawn over a spoiler. Plain Views: lightweight and safe inside an accessibility overlay window. */
-class SpoilerOverlayView(ctx: Context, private val onReveal: () -> Unit) : FrameLayout(ctx) {
+class SpoilerOverlayView(ctx: Context, private val onReveal: () -> Unit, private val onScroll: () -> Unit) : FrameLayout(ctx) {
     private val d = ctx.resources.displayMetrics.density
     private var collapsed = false
     private var lastSig = ""
@@ -21,7 +21,7 @@ class SpoilerOverlayView(ctx: Context, private val onReveal: () -> Unit) : Frame
         isClickable = true
         background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0xF5140F28.toInt(), 0xF50A0B14.toInt())
+            intArrayOf(0xFF140F28.toInt(), 0xFF0A0B14.toInt())
         ).apply {
             cornerRadius = 16 * d
             setStroke((1 * d).toInt(), 0x998B5CF6.toInt())
@@ -40,10 +40,16 @@ class SpoilerOverlayView(ctx: Context, private val onReveal: () -> Unit) : Frame
     }
 
     private fun buildCompact() {
-        addView(label("SPOILER HIDDEN  ·  TAP TO REVEAL", 10.5f, 0xFFA78BFA.toInt(), true).apply {
+        val wide = (req?.rect?.width() ?: 0) >= 260 * d
+        val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        row.addView(label(if (wide) "SPOILER HIDDEN  ·  TAP TO REVEAL" else "SPOILER HIDDEN", 10.5f, 0xFFA78BFA.toInt(), true).apply {
             gravity = Gravity.CENTER
             setOnClickListener { onReveal() }
-        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        }, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+        if (wide) row.addView(pill("Scroll down \u2193", false) { onScroll() }.apply {
+            setPadding((12 * d).toInt(), (5 * d).toInt(), (12 * d).toInt(), (5 * d).toInt()); textSize = 11f
+        }, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginEnd = (10 * d).toInt() })
+        addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
     private fun buildFull(r: OverlayRequest) {
@@ -63,6 +69,9 @@ class SpoilerOverlayView(ctx: Context, private val onReveal: () -> Unit) : Frame
         row.addView(View(context), LinearLayout.LayoutParams((8 * d).toInt(), 1))
         row.addView(pill("Keep Hidden", false) { collapsed = true; lastSig = ""; req?.let { bind(it) } })
         col.addView(row)
+        val row2 = LinearLayout(context).apply { gravity = Gravity.CENTER; topPad(8) }
+        row2.addView(pill("Scroll down \u2193", false) { onScroll() })
+        col.addView(row2)
         addView(col, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
