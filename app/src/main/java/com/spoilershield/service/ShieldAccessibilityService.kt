@@ -159,6 +159,7 @@ class ShieldAccessibilityService : AccessibilityService() {
                             if (level == MaskMode.STRICT) strict = true
                             n.getBoundsInScreen(r)
                             val rect = if (level == MaskMode.TEXT_SHIELD) Rect(r).also { it.inset(-6, -4) }
+                            else if (level == MaskMode.STRICT) Rect().also { root.getBoundsInScreen(it) }
                             else containerBounds(n, level)
                             if (rect.intersect(screen) && rect.width() > 40 && rect.height() > 20) {
                                 val gk = rect.flattenToString()
