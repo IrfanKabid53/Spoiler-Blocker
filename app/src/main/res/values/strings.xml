@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Spoiler Shield</string>
+    <string name="a11y_description">Spoiler Shield reads on-screen text in the apps you choose, entirely on this device, to find your spoiler keywords and cover the matching content. It never sends anything off the device and never taps or types for you.</string>
+    <string name="notif_channel">Spoiler Shield alerts</string>
+</resources>
